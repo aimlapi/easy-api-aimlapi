@@ -68,6 +68,28 @@ class CredentialScannerTest : EasyApiLightCodeInsightFixtureTestCase() {
         assertEquals("http://gpu-box:11434", hit.baseUrl)
     }
 
+    fun testEnvVarAimlApi() = runBlocking {
+        val scanner = scanner(env = mapOf("AIMLAPI_API_KEY" to "aiml-test-key"))
+        val hit = expectHit(scanner.scan())
+        assertEquals(AiProvider.AIMLAPI, hit.provider)
+        assertEquals("aiml-test-key", hit.apiKey)
+        assertEquals("env var AIMLAPI_API_KEY", hit.sourceLabel)
+        // Base URL comes from the provider default, not from the scanner.
+        assertNull(hit.baseUrl)
+    }
+
+    fun testEnvVarAimlApiDoesNotOutrankOpenAI() = runBlocking {
+        val scanner = scanner(env = mapOf(
+            "OPENAI_API_KEY" to "sk-test-123",
+            "AIMLAPI_API_KEY" to "aiml-test-key"
+        ))
+        val result = scanner.scan()
+        assertTrue("expected MultipleFound", result is DetectionResult.MultipleFound)
+        val multi = result as DetectionResult.MultipleFound
+        assertEquals(AiProvider.OPENAI, multi.primary.provider)
+        assertTrue(multi.others.any { it.provider == AiProvider.AIMLAPI })
+    }
+
     // -------------------------------------------------------------------------
     // Probe 2 — CLI tool configs
     // -------------------------------------------------------------------------

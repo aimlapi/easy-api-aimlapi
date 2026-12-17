@@ -158,6 +158,14 @@ class DefaultCredentialScanner(
                 baseUrl = it
             )
         }
+        // Appended last so an existing OpenAI/Anthropic/... key stays the primary hit.
+        env["AIMLAPI_API_KEY"]?.takeIf { it.isNotBlank() }?.let {
+            hits += Hit(
+                provider = AiProvider.AIMLAPI,
+                sourceLabel = "env var AIMLAPI_API_KEY",
+                apiKey = it
+            )
+        }
         return hits
     }
 
